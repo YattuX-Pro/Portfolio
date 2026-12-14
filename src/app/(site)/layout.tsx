@@ -48,7 +48,16 @@ export default function RootLayout({
        pour poser le thème — est précisément ce qui produit l'éclair blanc au
        chargement. L'attribut ne masque la différence que sur cet élément, pas
        sur ses enfants. */
-    <html lang="fr" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html
+      lang="fr"
+      className={`${sans.variable} ${mono.variable}`}
+      /* `scroll-behavior: smooth` est posé sur <html> (globals.css) pour les
+         ancres. Depuis Next 16, le routeur ne le neutralise plus pendant une
+         navigation sans cet attribut : changer de page de doc faisait alors
+         défiler toute la page en animation jusqu'en haut. */
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
       {/* La classe `site` porte les règles réservées au public : anneau de
           focus rouge, sélection de texte. L'admin ne les hérite pas. */}
       <body className="site bg-bg text-ink font-sans antialiased">

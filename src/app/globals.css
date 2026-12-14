@@ -645,9 +645,28 @@
 }
 .doc-table table {
   width: 100%;
+  /* Une largeur minimale selon le nombre de colonnes, de 28 rem (deux : un
+     identifiant en `code` ne se coupe pas et prend déjà la moitié d'un
+     téléphone) à 50 rem (cinq), toutes sous les 662 px de la colonne de
+     lecture desktop sauf la dernière : sur téléphone, le tableau défile dans
+     son cadre au lieu d'écraser chaque colonne et d'étirer le texte sur
+     toute la hauteur. Sur grand écran, les 100 % l'emportent. `min-width`
+     sur les cellules ne marche pas : les navigateurs l'ignorent. */
   border-collapse: collapse;
   font-size: 14.5px;
   line-height: 1.55;
+}
+.doc-table table:has(th:nth-child(2)) {
+  min-width: 28rem;
+}
+.doc-table table:has(th:nth-child(3)) {
+  min-width: 34rem;
+}
+.doc-table table:has(th:nth-child(4)) {
+  min-width: 40rem;
+}
+.doc-table table:has(th:nth-child(5)) {
+  min-width: 50rem;
 }
 .doc-table th,
 .doc-table td {
