@@ -1,27 +1,54 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useScroll } from "framer-motion";
 import { DURATION, EASE, fadeInDown } from "@/components/Reveal";
 import ThemeToggle from "@/components/sub/ThemeToggle";
 
 /* L'ordre du récit, comme dans `PortfolioApp`. Plus de lien « Accueil » :
-   le monogramme y ramène déjà, et quatre liens tiennent mieux qu'un menu de
-   cinq dont le premier ne fait que remonter. */
-const NAV_LINKS = [
-  { id: "projects", label: "Projets" },
-  { id: "skills", label: "Expertise" },
-  { id: "parcours", label: "Parcours" },
-  { id: "footer", label: "Contact" },
-] as const;
+   le monogramme y ramène déjà.
+
+   Deux sortes de liens :
+   - `section` : une section de l'accueil. Sur l'accueil, défilement vers son
+     id ; depuis une autre page, lien vers `/#id`.
+   - `page` : une vraie route (la rubrique Open Source et sa documentation).
+     Placée juste après Projets : c'est aussi du travail livré, et ce qu'un
+     recruteur vient vérifier en premier. */
+type NavLink =
+  | { kind: "section"; id: string; label: string }
+  | { kind: "page"; href: string; label: string };
+
+const NAV_LINKS: NavLink[] = [
+  { kind: "section", id: "projects", label: "Projets" },
+  { kind: "page", href: "/open-source", label: "Open Source" },
+  { kind: "section", id: "skills", label: "Expertise" },
+  { kind: "section", id: "parcours", label: "Parcours" },
+  { kind: "section", id: "footer", label: "Contact" },
+];
+
+const linkKey = (link: NavLink) => (link.kind === "section" ? link.id : link.href);
 
 /* Le hero reste suivi par le scroll spy même sans lien : sans lui, le
    premier lien serait marqué actif dès le haut de page. */
-const SECTION_IDS = ["home", ...NAV_LINKS.map((l) => l.id)];
+const SECTION_IDS = [
+  "home",
+  ...NAV_LINKS.flatMap((l) => (l.kind === "section" ? [l.id] : [])),
+];
 const PANEL_ID = "menu-mobile";
 
 export default function NavBar() {
-  const [activeId, setActiveId] = useState<string>("home");
+  const pathname = usePathname();
+  const onHome = pathname === "/";
+  const [scrolledId, setActiveId] = useState<string>("home");
+  /* Hors de l'accueil, le scroll spy n'a rien à suivre : le lien actif est
+     celui de la page courante. */
+  const activeId = onHome
+    ? scrolledId
+    : (NAV_LINKS.find((l) => l.kind === "page" && pathname.startsWith(l.href)) as
+        | Extract<NavLink, { kind: "page" }>
+        | undefined)?.href ?? null;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -37,6 +64,7 @@ export default function NavBar() {
     const handler = () => {
       setScrolled(window.scrollY > 8);
 
+      if (!onHome) return;
       const triggerY = window.scrollY + window.innerHeight * 0.38;
       let current = SECTION_IDS[0];
       for (const id of SECTION_IDS) {
@@ -48,7 +76,7 @@ export default function NavBar() {
     handler();
     window.addEventListener("scroll", handler, { passive: true });
     return () => window.removeEventListener("scroll", handler);
-  }, []);
+  }, [onHome]);
 
   /* Referme le panneau si on repasse en desktop, sinon il reste ouvert
      et invisible, en bloquant le scroll du body. */
@@ -159,13 +187,23 @@ export default function NavBar() {
 
       <div className="max-w-6xl mx-auto px-5 sm:px-10 h-16 flex items-center justify-between gap-4">
         {/* Monogramme */}
-        <button
-          onClick={() => scrollTo("home")}
-          className="font-mono text-[13px] tracking-[0.14em] text-ink hover:text-brand transition-colors duration-200 cursor-pointer py-3 -mx-1 px-1"
-          aria-label="Retour en haut de page"
-        >
-          A.YATTARA
-        </button>
+        {onHome ? (
+          <button
+            onClick={() => scrollTo("home")}
+            className="font-mono text-[13px] tracking-[0.14em] text-ink hover:text-brand transition-colors duration-200 cursor-pointer py-3 -mx-1 px-1"
+            aria-label="Retour en haut de page"
+          >
+            A.YATTARA
+          </button>
+        ) : (
+          <Link
+            href="/"
+            className="font-mono text-[13px] tracking-[0.14em] text-ink hover:text-brand transition-colors duration-200 cursor-pointer py-3 -mx-1 px-1"
+            aria-label="Retour à l'accueil"
+          >
+            A.YATTARA
+          </Link>
+        )}
 
         {/* Groupe de droite : liens (desktop), bascule de thème, hamburger.
             La bascule est HORS du panneau mobile et visible à toutes les
@@ -174,13 +212,16 @@ export default function NavBar() {
           {/* Liens — desktop */}
           <nav className="hidden md:flex items-center gap-1" aria-label="Navigation principale">
           {NAV_LINKS.map((link) => {
-            const isActive = activeId === link.id;
+            const key = linkKey(link);
+            const isActive = activeId === key;
             return (
-              <button
-                key={link.id}
-                onClick={() => scrollTo(link.id)}
-                aria-current={isActive ? "true" : undefined}
-                className={`relative px-3 h-11 text-[14px] transition-colors duration-200 cursor-pointer ${
+              <NavItem
+                key={key}
+                link={link}
+                onHome={onHome}
+                onSection={scrollTo}
+                aria-current={isActive ? (link.kind === "page" ? "page" : "true") : undefined}
+                className={`relative inline-flex items-center px-3 h-11 text-[14px] transition-colors duration-200 cursor-pointer ${
                   isActive ? "text-ink" : "text-ink-muted hover:text-ink"
                 }`}
               >
@@ -198,7 +239,7 @@ export default function NavBar() {
                     transition={{ duration: DURATION, ease: EASE }}
                   />
                 ) : null}
-              </button>
+              </NavItem>
             );
           })}
         </nav>
@@ -256,12 +297,16 @@ export default function NavBar() {
             <nav className="px-5 pt-2 pb-10" aria-label="Navigation mobile">
               <ul>
                 {NAV_LINKS.map((link) => {
-                  const isActive = activeId === link.id;
+                  const key = linkKey(link);
+                  const isActive = activeId === key;
                   return (
-                    <li key={link.id} className="border-b border-line">
-                      <button
-                        onClick={() => scrollTo(link.id)}
-                        aria-current={isActive ? "true" : undefined}
+                    <li key={key} className="border-b border-line">
+                      <NavItem
+                        link={link}
+                        onHome={onHome}
+                        onSection={scrollTo}
+                        onNavigate={() => setOpen(false)}
+                        aria-current={isActive ? (link.kind === "page" ? "page" : "true") : undefined}
                         className={`w-full text-left flex items-center gap-3 py-5 text-[22px] font-medium tracking-[-0.02em] transition-colors duration-200 cursor-pointer ${
                           isActive ? "text-brand" : "text-ink"
                         }`}
@@ -270,7 +315,7 @@ export default function NavBar() {
                           {String(NAV_LINKS.indexOf(link) + 1).padStart(2, "0")}
                         </span>
                         {link.label}
-                      </button>
+                      </NavItem>
                     </li>
                   );
                 })}
@@ -289,5 +334,41 @@ export default function NavBar() {
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+/* Un lien de la barre : bouton de défilement pour une section de l'accueil
+   quand on y est, sinon un vrai lien (`/#id` ou la route). Le lien vers
+   `/#id` laisse Next défiler jusqu'à la section après la navigation ;
+   `scroll-mt-20` sur chaque section la garde sous la barre. */
+function NavItem({
+  link,
+  onHome,
+  onSection,
+  onNavigate,
+  className,
+  children,
+  "aria-current": ariaCurrent,
+}: {
+  link: NavLink;
+  onHome: boolean;
+  onSection: (id: string) => void;
+  onNavigate?: () => void;
+  className: string;
+  children: React.ReactNode;
+  "aria-current"?: "page" | "true";
+}) {
+  if (link.kind === "section" && onHome) {
+    return (
+      <button onClick={() => onSection(link.id)} aria-current={ariaCurrent} className={className}>
+        {children}
+      </button>
+    );
+  }
+  const href = link.kind === "section" ? `/#${link.id}` : link.href;
+  return (
+    <Link href={href} onClick={onNavigate} aria-current={ariaCurrent} className={className}>
+      {children}
+    </Link>
   );
 }

@@ -37,6 +37,8 @@ page.tsx    → PortfolioApp
                  └─ section id="footer"   → Footer    (04, Contact)
 ```
 
+**Second route family: `/open-source`** (`src/app/(site)/open-source/`). A list page and, per project, a statically generated documentation site (`[project]/[[...page]]`, `dynamicParams = false`). Its own layout reuses `NavBar` + `MotionRoot` and adds `open-source/SiteFooter`. The registry is `src/lib/open-source/projects.ts`; the pages are the project's own French Markdown, copied verbatim under `content/open-source/<slug>/` with their repo paths (see the README there), rendered server-side by `components/open-source/Markdown.tsx` (react-markdown + GFM + rehype-slug + Shiki dual theme; Mermaid is drawn client-side and lazy-loaded only on doc pages). Relative links are resolved against the source file: a file with a page becomes an internal link, anything else points at GitHub. Prose styles are the `.doc-*` rules in `globals.css` (no typography plugin). `NavBar` links are either `section` (scroll on `/`, `/#id` elsewhere) or `page` (a route); the scroll spy only runs on `/`.
+
 The order tells a story aimed at recruiters (the owner targets Senior/Lead Backend .NET and Full-stack .NET/Angular roles): what I shipped, with what, then where I come from — the CV already tells the path — then contact. Navigation is `document.getElementById(id).scrollIntoView()` against those section ids — there is no router. Adding or renaming a section means updating both `PortfolioApp`'s JSX **and** `NAV_LINKS` in `src/components/main/NavBar.tsx`, which derives its scroll-spy `SECTION_IDS` from that array (plus `home`, tracked without a link: the monogram already goes back up).
 
 ## The three systems to respect
