@@ -513,6 +513,174 @@
   background: linear-gradient(90deg, transparent, var(--border), transparent);
 }
 
+/* ─── Documentation open source (/open-source/…) ─────────────────────────
+   Le Markdown des projets est rendu dans `.doc-prose`. Pas de plugin
+   typography : ces règles reprennent la charte du site (Plex, une seule
+   couleur d'accent pour les liens, filets en --line) au lieu d'en importer
+   une autre. Le corps passe à 16-17 px, plus dense que les 18 px de
+   l'accueil : on lit une doc technique, on ne parcourt pas une vitrine. */
+.doc-prose {
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+.doc-prose > :first-child {
+  margin-top: 0;
+}
+.doc-prose p,
+.doc-prose ul,
+.doc-prose ol,
+.doc-prose blockquote,
+.doc-prose .doc-table,
+.doc-prose .doc-code,
+.doc-prose .doc-mermaid {
+  margin-block: 1.1em;
+}
+.doc-prose h2 {
+  margin-top: 2.4em;
+  margin-bottom: 0.7em;
+  padding-top: 1.2em;
+  border-top: 1px solid var(--line);
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+.doc-prose h3 {
+  margin-top: 2em;
+  margin-bottom: 0.5em;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.doc-prose h4 {
+  margin-top: 1.6em;
+  margin-bottom: 0.4em;
+  font-size: 17px;
+  font-weight: 600;
+}
+.doc-prose a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+  transition: text-decoration-color 0.2s;
+}
+.doc-prose a:hover {
+  text-decoration-color: var(--brand);
+}
+.doc-prose h2 a,
+.doc-prose h3 a,
+.doc-prose h4 a {
+  text-decoration: none;
+}
+.doc-prose strong {
+  font-weight: 600;
+}
+.doc-prose ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.doc-prose ol {
+  list-style: decimal;
+  padding-left: 1.6em;
+}
+.doc-prose li {
+  margin-block: 0.35em;
+}
+.doc-prose li::marker {
+  color: var(--ink-muted);
+}
+.doc-prose li > ul,
+.doc-prose li > ol {
+  margin-block: 0.35em;
+}
+.doc-prose blockquote {
+  border-left: 2px solid var(--brand);
+  padding: 0.2em 0 0.2em 1.1em;
+  color: var(--ink-muted);
+}
+.doc-prose hr {
+  margin-block: 2.4em;
+  border-color: var(--line);
+}
+/* Code en ligne. */
+.doc-prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 0.12em 0.38em;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  white-space: break-spaces;
+}
+/* Blocs de code (Shiki, double thème). Shiki écrit les deux couleurs en
+   variables (--shiki-light / --shiki-dark) sur chaque jeton, sans en
+   appliquer aucune (`defaultColor: false`) : le thème du site choisit. */
+.doc-code pre {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  padding: 1em 1.15em;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow-x: auto;
+  tab-size: 4;
+}
+.doc-code .shiki span {
+  color: var(--shiki-light);
+}
+.dark .doc-code .shiki span {
+  color: var(--shiki-dark);
+}
+/* Tableaux : défilement horizontal dans leur cadre. */
+.doc-table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.doc-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.doc-table th,
+.doc-table td {
+  padding: 0.6em 0.9em;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.doc-table th {
+  font-weight: 600;
+  background: var(--surface);
+  white-space: nowrap;
+}
+.doc-table tr:last-child td {
+  border-bottom: 0;
+}
+.doc-table td code {
+  white-space: nowrap;
+}
+.doc-mermaid {
+  display: flex;
+  justify-content: center;
+  padding: 1.25em;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow-x: auto;
+}
+.doc-mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
 /* ─── Accessibilité : mouvement réduit ─────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   html {
