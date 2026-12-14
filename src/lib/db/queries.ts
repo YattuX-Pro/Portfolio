@@ -102,8 +102,22 @@ export type SkillGroup = SiteData["skills"][number];
 /* ─── Open Source ─────────────────────────────────────────────────────── */
 
 /* La liste publique : projets publiés, avec le nombre de pages publiées. */
+/* Tant que la migration 0008 n'a pas tourné sur une base (déploiement de
+   prévisualisation, prod avant migration), les tables open source n'existent
+   pas : la doc publique se comporte alors comme vide au lieu de faire échouer
+   le build. Toute autre erreur remonte. */
+async function ossOr<T>(fallback: T, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (e) {
+    const err = e as { code?: string; cause?: { code?: string } };
+    if (err.code === "42P01" || err.cause?.code === "42P01") return fallback;
+    throw e;
+  }
+}
+
 export const getPublishedOssProjects = cache(async () => {
-  const [rows, counts] = await Promise.all([
+  const [rows, counts] = await ossOr([[], []] as const, async () => Promise.all([
     db
       .select()
       .from(ossProjects)
@@ -114,13 +128,13 @@ export const getPublishedOssProjects = cache(async () => {
       .from(ossDocPages)
       .where(eq(ossDocPages.published, true))
       .groupBy(ossDocPages.projectId),
-  ]);
+  ]));
   const byId = new Map(counts.map((c) => [c.projectId, Number(c.n)]));
   return rows.map((p) => ({ ...p, pageCount: byId.get(p.id) ?? 0 }));
 });
 
 /* Un projet publié et ses pages publiées, dans l'ordre. `null` si absent. */
-export const getPublishedOssProject = cache(async (slug: string) => {
+export const getPublishedOssProject = cache(async (slug: string) => ossOr(null, async () => {
   const [project] = await db
     .select()
     .from(ossProjects)
@@ -133,16 +147,16 @@ export const getPublishedOssProject = cache(async (slug: string) => {
     .where(and(eq(ossDocPages.projectId, project.id), eq(ossDocPages.published, true)))
     .orderBy(asc(ossDocPages.position), asc(ossDocPages.id));
   return { ...project, pages };
-});
+}));
 
 /* Toutes les routes de doc publiées, pour la génération statique. */
-export const getPublishedOssRoutes = cache(async () =>
+export const getPublishedOssRoutes = cache(async () => ossOr([], () =>
   db
     .select({ project: ossProjects.slug, page: ossDocPages.slug })
     .from(ossDocPages)
     .innerJoin(ossProjects, eq(ossDocPages.projectId, ossProjects.id))
     .where(and(eq(ossProjects.published, true), eq(ossDocPages.published, true))),
-);
+));
 
 /* Administration : tous les projets, brouillons compris, avec leur nombre
    de pages. */
