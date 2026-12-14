@@ -29,13 +29,13 @@ const SETTINGS = {
 };
 
 /* Les postes, retrouvés par leur titre. */
-const JOURNEY: { title: string; set: { organization?: string; summary: string } }[] = [
+const JOURNEY: { title: string; set: { title?: string; organization?: string; period?: string; summary: string | null } }[] = [
   {
     title: "Analyste Développeur, Lead Dev",
     set: {
       organization: "Netsen Group",
       summary:
-        "Lead backend sur Ngaynaako. Code review et choix techniques pour l'équipe ; applications web et mobile en .NET.",
+        "Encadre une équipe de 5 développeurs : code review, choix techniques, décisions fonctionnelles. Lead backend sur Ngaynaako, pour le ministère de l'Élevage.",
     },
   },
   {
@@ -43,6 +43,30 @@ const JOURNEY: { title: string; set: { organization?: string; summary: string } 
     set: {
       summary:
         "Full-stack .NET / Angular sur Parcoursup Guinée et Parcours Pro Guinée, qui gèrent la scolarité de l'inscription au diplôme. Architecture des applications et maintenance en production.",
+    },
+  },
+  {
+    title: "Analyste Développeur junior",
+    set: {
+      /* Le CV à jour fait démarrer Netsen Group en septembre 2022, pas 2023. */
+      period: "Sept. 2022 — avr. 2024",
+      summary:
+        "Analyse des besoins et développement des fonctionnalités. Suivi et évaluation de 3 stagiaires, en lien avec les designers et les chefs de projet.",
+    },
+  },
+  {
+    title: "Développeur web Django, stage",
+    set: {
+      summary:
+        "Applications en WPF et en Django : traitement d'images et nouvelles fonctionnalités sur la plateforme de gestion des patients.",
+    },
+  },
+  {
+    title: "Formation développement web",
+    set: {
+      /* Le CV à jour précise la certification obtenue. */
+      title: "Formation développement web — Titre RNCP niveau 5",
+      summary: null,
     },
   },
 ];
@@ -59,7 +83,7 @@ const SKILLS: { label: string; accent: string; items: [string, string | null][] 
     accent: "text",
     items: [["SQL Server", "sqlserver"], ["Transact-SQL", "sqlserver"], ["PostgreSQL", "postgresql"]],
   },
-  { label: "Architecture", accent: "text", items: [["Microservices", "microservices"], ["Applications métier", null]] },
+  { label: "Architecture", accent: "text", items: [["Clean Architecture", null], ["CQRS", null], ["Monolithe modulaire", null], ["Microservices", "microservices"], ["Applications métier", null]] },
   { label: "DevOps et outils", accent: "muted", items: [["Docker", "docker"], ["CI/CD", "cicd"], ["Git", "git"]] },
   {
     label: "Leadership technique",
@@ -79,7 +103,7 @@ const PROJECTS: NewProject[] = [
     description: "Un selfie suffit pour retrouver ses photos d'un événement.",
     award: "3e prix ANSUTEN",
     facts: [
-      "Utilisation : Des milliers de personnes",
+      "Utilisation : 130+ photographes actifs · 43 000+ photos publiées · 30 000+ téléchargements",
       "Parcours photo : Un selfie · Aperçus filigranés · Téléchargement HD payant · Espace photographes",
       "Distinction : 3e prix ANSUTEN",
     ],

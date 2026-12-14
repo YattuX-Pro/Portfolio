@@ -35,7 +35,7 @@ export default function Journey({ steps }: { steps: Experience[] }) {
       <SectionHeader
         num="03"
         label="Parcours"
-        title="De junior à Lead Dev en vingt-six mois."
+        title="De junior à Lead Dev en trois ans."
         intro="Mon journal de bord : trois escales chez Netsen Group, après un stage chez eMsanté et une traversée depuis l'instrumentation."
         illustration={{
           src: "/pirate/carte.png",
