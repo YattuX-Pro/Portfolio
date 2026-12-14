@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FolderKanban, House, Route, UserRound, Wrench } from "lucide-react";
+import { BookOpen, FolderKanban, House, Route, UserRound, Wrench } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -38,6 +38,7 @@ const navMain: NavItem[] = [
   { title: "Parcours", url: "/admin/parcours", icon: Route },
   { title: "Projets", url: "/admin/projets", icon: FolderKanban },
   { title: "Compétences", url: "/admin/competences", icon: Wrench },
+  { title: "Open Source", url: "/admin/open-source", icon: BookOpen },
   { title: "Profil", url: "/admin/profil", icon: UserRound },
 ];
 

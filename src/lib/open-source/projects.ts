@@ -1,175 +1,56 @@
-/* ── Projets open source ──────────────────────────────────────────────────
-   Le registre de la rubrique « Open Source ». Chaque projet a une page dans
-   la liste (/open-source) et sa documentation complète, en français, sous
-   /open-source/<slug>/…
+import type { OssDocPage, OssProject } from "@/lib/db/schema";
 
-   La documentation n'est PAS réécrite ici : ce sont les fichiers Markdown du
-   dépôt du projet, copiés tels quels sous `content/open-source/<slug>/` en
-   gardant leurs chemins. C'est ce qui permet de résoudre leurs liens
-   relatifs : un lien vers un fichier qui a une page ici devient un lien
-   interne, tout autre fichier (code, ADR en anglais…) pointe vers GitHub.
+/* ── Projets open source : modèle de lecture ──────────────────────────────
+   Les projets et leurs pages de documentation vivent en base (tables
+   `oss_projects` et `oss_doc_pages`, admin « Open Source »). Ce module ne
+   fait que les mettre en forme pour les pages : URL d'une page, sections de
+   la navigation, page voisine.
 
-   Ajouter un projet : copier ses Markdown dans `content/open-source/<slug>/`,
-   puis ajouter une entrée à `PROJECTS`. La liste, les routes, la navigation
-   de la doc et le plan du site en découlent. */
+   Le slug d'une page est un chemin (« yatt-vsa/architecture ») ; vide, c'est
+   l'accueil de la doc. */
 
-export type DocPage = {
-  /** Segment(s) d'URL après /open-source/<projet>. Vide = page d'accueil. */
-  slug: string[];
-  /** Libellé court dans la navigation de la doc. */
-  label: string;
-  /** Chemin du fichier Markdown, relatif à la racine du dépôt du projet. */
-  file: string;
-};
+export type DocProject = OssProject & { pages: OssDocPage[] };
 
-export type DocSection = {
-  title: string;
-  pages: DocPage[];
-};
+export type DocSection = { title: string; pages: OssDocPage[] };
 
-export type OpenSourceProject = {
-  slug: string;
-  name: string;
-  /** Une phrase : ce que c'est. */
-  tagline: string;
-  /** Deux ou trois phrases pour la carte de la liste. */
-  summary: string;
-  /** Commande d'installation, affichée avec un bouton Copier. */
-  install: string;
-  version: string;
-  license: string;
-  tags: string[];
-  repoUrl: string;
-  /** Branche lue pour les liens « voir sur GitHub ». */
-  repoBranch: string;
-  packageUrl?: string;
-  packageLabel?: string;
-  sections: DocSection[];
-  /** Fichiers sans page propre, rattachés à une page existante
-      (les index de documentation, par exemple). Clé = chemin dans le dépôt. */
-  aliases?: Record<string, string[]>;
-};
-
-/* Les pages d'un template suivent l'ordre de son propre index
-   (`templates/<nom>/docs/README.md`), à l'exception du README du template,
-   qui en devient l'aperçu. */
-function templatePages(name: string, pages: [string, string][]): DocPage[] {
-  return [
-    { slug: [name], label: `Aperçu de ${name}`, file: `templates/${name}/README.md` },
-    ...pages.map(([file, label]) => ({
-      slug: [name, file],
-      label,
-      file: `templates/${name}/docs/${file}.md`,
-    })),
-  ];
+export function slugSegments(page: Pick<OssDocPage, "slug">): string[] {
+  return page.slug.split("/").filter(Boolean);
 }
 
-export const PROJECTS: OpenSourceProject[] = [
-  {
-    slug: "yatt-templates",
-    name: "Yatt.Templates",
-    tagline:
-      "Des templates dotnet new prêts pour la production, pour démarrer un service .NET 10 dans l'architecture de votre choix.",
-    summary:
-      "Un package NuGet, trois architectures : Clean Architecture, Vertical Slice et monolithe modulaire. Chaque template génère une solution complète, testée (unitaires, architecture, intégration avec Testcontainers), dockerisée et livrée avec sa CI.",
-    install: "dotnet new install Yatt.Templates",
-    version: "1.0.0",
-    license: "MIT",
-    tags: [".NET 10", "ASP.NET Core", "EF Core", "PostgreSQL", "CQRS", "Testcontainers"],
-    repoUrl: "https://github.com/YattuX-Pro/dotnet-architecture-templates",
-    repoBranch: "main",
-    packageUrl: "https://www.nuget.org/packages/Yatt.Templates",
-    packageLabel: "NuGet",
-    sections: [
-      {
-        title: "Démarrer",
-        pages: [
-          { slug: [], label: "Présentation", file: "README.md" },
-          {
-            slug: ["choisir-une-architecture"],
-            label: "Choisir une architecture",
-            file: "docs/choosing-an-architecture.md",
-          },
-        ],
-      },
-      {
-        title: "Vertical Slice",
-        pages: templatePages("yatt-vsa", [
-          ["getting-started", "Démarrage"],
-          ["architecture", "Architecture"],
-          ["adding-a-feature", "Ajouter une feature"],
-          ["persistence", "Persistance"],
-          ["security", "Sécurité"],
-          ["observability", "Observabilité"],
-          ["error-handling", "Gestion des erreurs"],
-          ["testing", "Tests"],
-          ["configuration", "Configuration"],
-          ["conventions", "Conventions"],
-        ]),
-      },
-      {
-        title: "Clean Architecture",
-        pages: templatePages("yatt-clean", [
-          ["getting-started", "Démarrage"],
-          ["architecture", "Architecture"],
-          ["mediator-and-pipeline", "Médiateur et pipeline"],
-          ["adding-a-feature", "Ajouter une feature"],
-          ["error-handling", "Gestion des erreurs"],
-          ["authentication", "Authentification"],
-          ["persistence", "Persistance"],
-          ["testing", "Tests"],
-          ["configuration", "Configuration"],
-          ["conventions", "Conventions"],
-        ]),
-      },
-      {
-        title: "Monolithe modulaire",
-        pages: templatePages("yatt-modulith", [
-          ["getting-started", "Démarrage"],
-          ["architecture", "Architecture"],
-          ["adding-a-feature", "Ajouter une feature"],
-          ["persistence", "Persistance"],
-          ["integration-events", "Événements entre modules"],
-          ["security", "Sécurité"],
-          ["observability", "Observabilité"],
-          ["error-handling", "Gestion des erreurs"],
-          ["testing", "Tests"],
-          ["configuration", "Configuration"],
-          ["conventions", "Conventions"],
-        ]),
-      },
-      {
-        title: "Mainteneurs",
-        pages: [
-          {
-            slug: ["packaging"],
-            label: "Packaging et publication",
-            file: "docs/template-packaging.md",
-          },
-        ],
-      },
-    ],
-    aliases: {
-      "templates/yatt-vsa/docs/README.md": ["yatt-vsa"],
-      "templates/yatt-clean/docs/README.md": ["yatt-clean"],
-      "templates/yatt-modulith/docs/README.md": ["yatt-modulith"],
-    },
-  },
-];
-
-export function getProject(slug: string): OpenSourceProject | undefined {
-  return PROJECTS.find((p) => p.slug === slug);
+export function pageHref(project: Pick<OssProject, "slug">, slug: string | string[]): string {
+  const segments = Array.isArray(slug) ? slug : slug.split("/").filter(Boolean);
+  return ["/open-source", project.slug, ...segments].join("/");
 }
 
-export function allPages(project: OpenSourceProject): DocPage[] {
-  return project.sections.flatMap((s) => s.pages);
-}
-
-export function findPage(project: OpenSourceProject, slug: string[]): DocPage | undefined {
+export function findPage(project: DocProject, slug: string[]): OssDocPage | undefined {
   const key = slug.join("/");
-  return allPages(project).find((p) => p.slug.join("/") === key);
+  return project.pages.find((p) => p.slug === key);
 }
 
-export function pageHref(project: OpenSourceProject, slug: string[]): string {
-  return ["/open-source", project.slug, ...slug].join("/");
+/* Les sections dans l'ordre de leur première page ; les pages d'une section
+   gardent leur ordre, même si une page d'une autre section s'intercale. */
+export function sectionsOf(project: DocProject): DocSection[] {
+  const sections: DocSection[] = [];
+  for (const page of project.pages) {
+    const existing = sections.find((s) => s.title === page.section);
+    if (existing) existing.pages.push(page);
+    else sections.push({ title: page.section, pages: [page] });
+  }
+  return sections;
+}
+
+/* L'ordre de lecture : celui de la navigation, section par section. */
+export function readingOrder(project: DocProject): OssDocPage[] {
+  return sectionsOf(project).flatMap((s) => s.pages);
+}
+
+export function pageTitle(page: OssDocPage): string {
+  return page.title?.trim() || page.label;
+}
+
+/** « v1.0.0 · Licence MIT », sans les morceaux absents. */
+export function metaLine(project: Pick<OssProject, "version" | "license">): string {
+  return [project.version && `v${project.version}`, project.license && `Licence ${project.license}`]
+    .filter(Boolean)
+    .join(" · ");
 }

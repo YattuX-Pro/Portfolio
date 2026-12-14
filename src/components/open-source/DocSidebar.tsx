@@ -1,21 +1,20 @@
 import Link from "next/link";
-import { pageHref, type OpenSourceProject } from "@/lib/open-source/projects";
+import { pageHref, sectionsOf, type DocProject } from "@/lib/open-source/projects";
 
 /* Navigation de la documentation d'un projet, par sections.
    Desktop : colonne collante à gauche. Mobile : un <details> repliable en
    tête de page, qui fonctionne sans JavaScript. */
-function Nav({ project, current }: { project: OpenSourceProject; current: string }) {
+function Nav({ project, current }: { project: DocProject; current: string }) {
   return (
     <nav aria-label={`Documentation ${project.name}`}>
-      {project.sections.map((section) => (
+      {sectionsOf(project).map((section) => (
         <div key={section.title} className="mb-6 last:mb-0">
           <p className="meta mb-2">{section.title}</p>
           <ul className="border-l border-line">
             {section.pages.map((page) => {
-              const key = page.slug.join("/");
-              const active = key === current;
+              const active = page.slug === current;
               return (
-                <li key={key}>
+                <li key={page.id}>
                   <Link
                     href={pageHref(project, page.slug)}
                     aria-current={active ? "page" : undefined}
@@ -42,7 +41,7 @@ export default function DocSidebar({
   current,
   currentLabel,
 }: {
-  project: OpenSourceProject;
+  project: DocProject;
   current: string;
   currentLabel: string;
 }) {

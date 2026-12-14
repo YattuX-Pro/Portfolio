@@ -15,7 +15,8 @@
     "admin:create": "tsx --env-file=.env scripts/create-admin.ts",
     "admin:check": "tsx --env-file=.env scripts/check-admin-login.ts",
     "admin:reset": "tsx --env-file=.env scripts/reset-admin.ts",
-    "db:copy": "tsx --env-file=.env scripts/migrate-data.ts"
+    "db:copy": "tsx --env-file=.env scripts/migrate-data.ts",
+    "db:oss-import": "tsx --env-file=.env scripts/import-open-source.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1118.0",

@@ -174,3 +174,87 @@ export type SkillCategory = typeof skillCategories.$inferSelect;
 export type SkillItem = typeof skillItems.$inferSelect;
 export type SiteSettings = typeof siteSettings.$inferSelect;
 export type Experience = typeof experiences.$inferSelect;
+
+/* ─── Open Source ───────────────────────────────────────────────────────
+   La rubrique /open-source : les projets que je publie, et pour chacun sa
+   documentation en français, page par page, en Markdown.
+
+   La doc d'un projet vit en base pour être éditée depuis l'admin. Son
+   contenu de départ vient des Markdown du dépôt du projet (script
+   `npm run db:oss-import`), mais une fois importée, c'est la base qui fait
+   foi : le site ne relit plus les fichiers. */
+export const ossProjects = pgTable(
+  "oss_projects",
+  {
+    id: serial("id").primaryKey(),
+    /* Segment d'URL : /open-source/<slug>. */
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    /* Une phrase : ce que c'est. */
+    tagline: text("tagline").notNull(),
+    /* Deux ou trois phrases pour la carte de la liste. */
+    summary: text("summary"),
+    /* Commande d'installation, affichée avec un bouton Copier. */
+    install: text("install"),
+    version: text("version"),
+    license: text("license"),
+    tags: text("tags").array().notNull().default([]),
+    /* Dépôt GitHub : sert au bouton GitHub, au lien « Voir cette page sur
+       GitHub » et à la résolution des liens relatifs de la doc. */
+    repoUrl: text("repo_url"),
+    repoBranch: text("repo_branch").notNull().default("main"),
+    /* Lien du package (NuGet, npm…) et son libellé sur le bouton. */
+    packageUrl: text("package_url"),
+    packageLabel: text("package_label"),
+    position: integer("position").notNull().default(0),
+    published: boolean("published").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("oss_projects_slug_idx").on(t.slug)],
+);
+
+export const ossDocPages = pgTable(
+  "oss_doc_pages",
+  {
+    id: serial("id").primaryKey(),
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => ossProjects.id, { onDelete: "cascade" }),
+    /* Intertitre de la navigation (« Démarrer », « Vertical Slice »…). Un
+       texte et non une table : une section n'existe que par ses pages, et
+       l'ordre des sections suit celui de leur première page. */
+    section: text("section").notNull(),
+    /* Chemin après /open-source/<projet>/, segments séparés par « / ».
+       Vide = la page d'accueil de la doc. */
+    slug: text("slug").notNull().default(""),
+    /* Libellé court dans la navigation. */
+    label: text("label").notNull(),
+    /* Titre H1 de la page. Vide = le libellé. */
+    title: text("title"),
+    /* Le Markdown, sans son H1 (porté par `title`). */
+    content: text("content").notNull().default(""),
+    /* Chemin du fichier dans le dépôt du projet. Facultatif : il sert à
+       résoudre les liens relatifs du Markdown comme GitHub le ferait, et au
+       lien « Voir cette page sur GitHub ». */
+    sourcePath: text("source_path"),
+    position: integer("position").notNull().default(0),
+    published: boolean("published").notNull().default(true),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("oss_doc_pages_project_slug_idx").on(t.projectId, t.slug)],
+);
+
+export const ossProjectsRelations = relations(ossProjects, ({ many }) => ({
+  pages: many(ossDocPages),
+}));
+
+export const ossDocPagesRelations = relations(ossDocPages, ({ one }) => ({
+  project: one(ossProjects, {
+    fields: [ossDocPages.projectId],
+    references: [ossProjects.id],
+  }),
+}));
+
+export type OssProject = typeof ossProjects.$inferSelect;
+export type OssDocPage = typeof ossDocPages.$inferSelect;

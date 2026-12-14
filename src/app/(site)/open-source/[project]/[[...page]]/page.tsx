@@ -7,32 +7,45 @@ import DocSidebar from "@/components/open-source/DocSidebar";
 import DocToc from "@/components/open-source/DocToc";
 import InstallCommand from "@/components/open-source/InstallCommand";
 import Markdown from "@/components/open-source/Markdown";
-import { createLinkResolver, loadDoc, sourceUrl } from "@/lib/open-source/docs";
+import { getPublishedOssProject, getPublishedOssRoutes } from "@/lib/db/queries";
+import { createLinkResolver, extractToc, sourceUrl } from "@/lib/open-source/docs";
 import {
-  PROJECTS,
-  allPages,
   findPage,
-  getProject,
+  metaLine,
   pageHref,
+  pageTitle,
+  readingOrder,
+  sectionsOf,
+  slugSegments,
 } from "@/lib/open-source/projects";
 
-/* Une page de documentation : /open-source/<projet>/<page…>.
-   Toutes les pages sont générées au build depuis le registre ; une URL
-   absente du registre est une 404, pas un rendu à la demande. */
+/* Une page de documentation : /open-source/<projet>/<page…>, lue en base
+   (admin « Open Source »).
+
+   Les pages existantes sont générées au build ; une page ajoutée depuis
+   l'admin est rendue à sa première visite, puis mise en cache. L'admin
+   revalide la rubrique à chaque enregistrement ; les 5 minutes ne sont
+   qu'un filet de sécurité, comme sur l'accueil. */
 
 type Params = Promise<{ project: string; page?: string[] }>;
 
-export const dynamicParams = false;
+export const revalidate = 300;
+export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return PROJECTS.flatMap((project) =>
-    allPages(project).map((page) => ({ project: project.slug, page: page.slug })),
-  );
+export async function generateStaticParams() {
+  /* Une base sans les tables (migration pas encore passée) ne doit pas
+     faire échouer tout le build : les pages seront rendues à la demande. */
+  try {
+    const routes = await getPublishedOssRoutes();
+    return routes.map((r) => ({ project: r.project, page: r.page.split("/").filter(Boolean) }));
+  } catch {
+    return [];
+  }
 }
 
 async function resolve(params: Params) {
   const { project: projectSlug, page: slug = [] } = await params;
-  const project = getProject(projectSlug);
+  const project = await getPublishedOssProject(projectSlug);
   const page = project ? findPage(project, slug) : undefined;
   if (!project || !page) notFound();
   return { project, page };
@@ -40,31 +53,32 @@ async function resolve(params: Params) {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { project, page } = await resolve(params);
-  const doc = await loadDoc(project, page);
-  const isHome = page.slug.length === 0;
+  const isHome = page.slug === "";
+  const title = pageTitle(page);
   return {
-    title: isHome
-      ? `${project.name} — Documentation en français`
-      : `${doc.title} — ${project.name}`,
-    description: isHome ? project.tagline : `${doc.title} : documentation de ${project.name}, en français.`,
+    title: isHome ? `${project.name} — Documentation en français` : `${title} — ${project.name}`,
+    description: isHome
+      ? project.tagline
+      : `${title} : documentation de ${project.name}, en français.`,
   };
 }
 
 export default async function DocPage({ params }: { params: Params }) {
   const { project, page } = await resolve(params);
-  const doc = await loadDoc(project, page);
   const resolveLink = createLinkResolver(project, page);
+  const toc = extractToc(page.content);
+  const source = sourceUrl(project, page);
 
-  const pages = allPages(project);
+  const pages = readingOrder(project);
   const index = pages.indexOf(page);
   const prev = index > 0 ? pages[index - 1] : null;
   const next = index < pages.length - 1 ? pages[index + 1] : null;
-  const section = project.sections.find((s) => s.pages.includes(page));
-  const isHome = page.slug.length === 0;
+  const section = sectionsOf(project).find((s) => s.pages.includes(page));
+  const isHome = page.slug === "";
 
   return (
     <div className="grid grid-cols-1 gap-x-12 py-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:py-14 xl:grid-cols-[240px_minmax(0,1fr)_200px]">
-      <DocSidebar project={project} current={page.slug.join("/")} currentLabel={page.label} />
+      <DocSidebar project={project} current={page.slug} currentLabel={page.label} />
 
       <article className="min-w-0">
         <nav aria-label="Fil d'Ariane" className="meta flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -96,17 +110,18 @@ export default async function DocPage({ params }: { params: Params }) {
           className="mt-4 font-semibold leading-[1.08] tracking-[-0.03em] text-ink"
           style={{ fontSize: "clamp(28px, 5vw, 46px)" }}
         >
-          {isHome ? project.name : doc.title}
+          {isHome ? project.name : pageTitle(page)}
         </h1>
 
         {isHome ? (
           <div className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6">
             <p className="text-[17px] leading-[1.7] text-ink">{project.tagline}</p>
-            <InstallCommand command={project.install} className="mt-5" />
+            {project.install ? (
+              <InstallCommand command={project.install} className="mt-5" />
+            ) : null}
             <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
-              <p className="meta">
-                v{project.version} · Licence {project.license}
-              </p>
+              {metaLine(project) ? <p className="meta">{metaLine(project)}</p> : null}
+              {project.repoUrl ? (
               <a
                 href={project.repoUrl}
                 target="_blank"
@@ -117,6 +132,7 @@ export default async function DocPage({ params }: { params: Params }) {
                 GitHub
                 <HiArrowUpRight size={13} aria-hidden className="opacity-50" />
               </a>
+              ) : null}
               {project.packageUrl ? (
                 <a
                   href={project.packageUrl}
@@ -133,24 +149,26 @@ export default async function DocPage({ params }: { params: Params }) {
         ) : null}
 
         <div className="mt-8">
-          <Markdown markdown={doc.markdown} resolveLink={resolveLink} />
+          <Markdown markdown={page.content} resolveLink={resolveLink} />
         </div>
 
         <div className="mt-14 border-t border-line pt-6">
-          <a
-            href={sourceUrl(project, page)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="meta inline-flex items-center gap-1.5 hover:text-brand transition-colors duration-200"
-          >
-            Voir cette page sur GitHub
-            <HiArrowUpRight size={12} aria-hidden />
-          </a>
+          {source ? (
+            <a
+              href={source}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="meta inline-flex items-center gap-1.5 hover:text-brand transition-colors duration-200"
+            >
+              Voir cette page sur GitHub
+              <HiArrowUpRight size={12} aria-hidden />
+            </a>
+          ) : null}
 
           <nav aria-label="Pages voisines" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {prev ? (
               <Link
-                href={pageHref(project, prev.slug)}
+                href={pageHref(project, slugSegments(prev))}
                 className="group rounded-lg border border-line p-4 transition-colors duration-200 hover:border-line-strong"
               >
                 <span className="meta inline-flex items-center gap-1.5">
@@ -165,7 +183,7 @@ export default async function DocPage({ params }: { params: Params }) {
             )}
             {next ? (
               <Link
-                href={pageHref(project, next.slug)}
+                href={pageHref(project, slugSegments(next))}
                 className="group rounded-lg border border-line p-4 text-right transition-colors duration-200 hover:border-line-strong"
               >
                 <span className="meta inline-flex items-center gap-1.5">
@@ -182,7 +200,7 @@ export default async function DocPage({ params }: { params: Params }) {
 
       <aside className="hidden xl:block">
         <div className="sticky top-24 max-h-[calc(100svh-7rem)] overflow-y-auto pb-6">
-          <DocToc toc={doc.toc} />
+          <DocToc toc={toc} />
         </div>
       </aside>
     </div>

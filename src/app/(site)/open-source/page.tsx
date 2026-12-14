@@ -5,7 +5,8 @@ import { FaGithub } from "react-icons/fa";
 import { HiArrowRight, HiArrowUpRight } from "react-icons/hi2";
 import Reveal from "@/components/Reveal";
 import InstallCommand from "@/components/open-source/InstallCommand";
-import { PROJECTS, allPages, pageHref } from "@/lib/open-source/projects";
+import { getPublishedOssProjects } from "@/lib/db/queries";
+import { metaLine, pageHref } from "@/lib/open-source/projects";
 
 export const metadata: Metadata = {
   title: "Open Source — Aboubacar Tidiane Yattara",
@@ -17,8 +18,14 @@ export const metadata: Metadata = {
    La liste des projets que je publie en open source. Chaque projet a sa
    documentation complète, en français : la doc .NET de qualité existe
    surtout en anglais, celle-ci est écrite pour les développeurs
-   francophones. Le registre est dans `lib/open-source/projects.ts`. */
-export default function OpenSourcePage() {
+   francophones. Les projets viennent de la base (admin « Open Source »). */
+
+/* Même régime que l'accueil : statique, régénéré toutes les 5 minutes, et
+   revalidé tout de suite à chaque enregistrement dans l'admin. */
+export const revalidate = 300;
+
+export default async function OpenSourcePage() {
+  const projects = await getPublishedOssProjects();
   return (
     <div className="py-14 sm:py-20 lg:py-24">
       <header className="mb-14 grid grid-cols-1 gap-8 md:grid-cols-12 md:items-center">
@@ -70,17 +77,19 @@ export default function OpenSourcePage() {
       </header>
 
       <ul className="grid grid-cols-1 gap-6">
-        {PROJECTS.map((project) => {
-          const pageCount = allPages(project).length;
+        {projects.map((project) => {
+          const meta = metaLine(project);
           return (
             <li key={project.slug}>
               <Reveal>
                 <article className="rounded-2xl border border-line bg-surface p-6 sm:p-8 lg:p-10">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <p className="meta">
-                      v{project.version} · Licence {project.license}
-                    </p>
-                    <p className="meta">{pageCount} pages de documentation</p>
+                    {meta ? <p className="meta">{meta}</p> : null}
+                    {project.pageCount > 0 ? (
+                      <p className="meta">
+                        {project.pageCount} page{project.pageCount > 1 ? "s" : ""} de documentation
+                      </p>
+                    ) : null}
                   </div>
 
                   <h2
@@ -97,10 +106,13 @@ export default function OpenSourcePage() {
                   <p className="mt-3 max-w-prose text-[18px] leading-[1.7] text-ink">
                     {project.tagline}
                   </p>
-                  <p className="mt-3 max-w-prose text-[16px] leading-[1.7] text-ink-muted">
-                    {project.summary}
-                  </p>
+                  {project.summary ? (
+                    <p className="mt-3 max-w-prose text-[16px] leading-[1.7] text-ink-muted">
+                      {project.summary}
+                    </p>
+                  ) : null}
 
+                  {project.tags.length > 0 ? (
                   <ul className="mt-5 flex flex-wrap gap-2" aria-label="Technologies">
                     {project.tags.map((tag) => (
                       <li
@@ -111,8 +123,11 @@ export default function OpenSourcePage() {
                       </li>
                     ))}
                   </ul>
+                  ) : null}
 
-                  <InstallCommand command={project.install} className="mt-6 max-w-xl" />
+                  {project.install ? (
+                    <InstallCommand command={project.install} className="mt-6 max-w-xl" />
+                  ) : null}
 
                   <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
                     <Link
@@ -126,16 +141,18 @@ export default function OpenSourcePage() {
                         className="transition-transform duration-200 group-hover:translate-x-0.5"
                       />
                     </Link>
-                    <a
-                      href={project.repoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-ink transition-colors duration-200 hover:text-brand"
-                    >
-                      <FaGithub size={17} aria-hidden />
-                      GitHub
-                      <HiArrowUpRight size={13} aria-hidden className="opacity-50" />
-                    </a>
+                    {project.repoUrl ? (
+                      <a
+                        href={project.repoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-ink transition-colors duration-200 hover:text-brand"
+                      >
+                        <FaGithub size={17} aria-hidden />
+                        GitHub
+                        <HiArrowUpRight size={13} aria-hidden className="opacity-50" />
+                      </a>
+                    ) : null}
                     {project.packageUrl ? (
                       <a
                         href={project.packageUrl}
@@ -156,7 +173,9 @@ export default function OpenSourcePage() {
       </ul>
 
       <p className="mt-10 max-w-prose text-[16px] leading-[1.7] text-ink-muted">
-        D&apos;autres projets rejoindront cette page au fil de leur publication.
+        {projects.length === 0
+          ? "Les premiers projets arrivent bientôt."
+          : "D'autres projets rejoindront cette page au fil de leur publication."}
       </p>
     </div>
   );

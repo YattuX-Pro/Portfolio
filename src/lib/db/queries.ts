@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import { db } from "./index";
 import { isStorageKey, publicObjectUrl } from "@/lib/storage";
 import {
@@ -8,6 +8,8 @@ import {
   skillItems,
   siteSettings,
   experiences,
+  ossProjects,
+  ossDocPages,
 } from "./schema";
 
 /* `cache()` déduplique par requête : si plusieurs composants serveur
@@ -96,3 +98,77 @@ export const getSiteData = cache(async () => {
 
 export type SiteData = Awaited<ReturnType<typeof getSiteData>>;
 export type SkillGroup = SiteData["skills"][number];
+
+/* ─── Open Source ─────────────────────────────────────────────────────── */
+
+/* La liste publique : projets publiés, avec le nombre de pages publiées. */
+export const getPublishedOssProjects = cache(async () => {
+  const [rows, counts] = await Promise.all([
+    db
+      .select()
+      .from(ossProjects)
+      .where(eq(ossProjects.published, true))
+      .orderBy(asc(ossProjects.position)),
+    db
+      .select({ projectId: ossDocPages.projectId, n: count() })
+      .from(ossDocPages)
+      .where(eq(ossDocPages.published, true))
+      .groupBy(ossDocPages.projectId),
+  ]);
+  const byId = new Map(counts.map((c) => [c.projectId, Number(c.n)]));
+  return rows.map((p) => ({ ...p, pageCount: byId.get(p.id) ?? 0 }));
+});
+
+/* Un projet publié et ses pages publiées, dans l'ordre. `null` si absent. */
+export const getPublishedOssProject = cache(async (slug: string) => {
+  const [project] = await db
+    .select()
+    .from(ossProjects)
+    .where(and(eq(ossProjects.slug, slug), eq(ossProjects.published, true)))
+    .limit(1);
+  if (!project) return null;
+  const pages = await db
+    .select()
+    .from(ossDocPages)
+    .where(and(eq(ossDocPages.projectId, project.id), eq(ossDocPages.published, true)))
+    .orderBy(asc(ossDocPages.position), asc(ossDocPages.id));
+  return { ...project, pages };
+});
+
+/* Toutes les routes de doc publiées, pour la génération statique. */
+export const getPublishedOssRoutes = cache(async () =>
+  db
+    .select({ project: ossProjects.slug, page: ossDocPages.slug })
+    .from(ossDocPages)
+    .innerJoin(ossProjects, eq(ossDocPages.projectId, ossProjects.id))
+    .where(and(eq(ossProjects.published, true), eq(ossDocPages.published, true))),
+);
+
+/* Administration : tous les projets, brouillons compris, avec leur nombre
+   de pages. */
+export const getAllOssProjects = cache(async () => {
+  const [rows, counts] = await Promise.all([
+    db.select().from(ossProjects).orderBy(asc(ossProjects.position)),
+    db
+      .select({ projectId: ossDocPages.projectId, n: count() })
+      .from(ossDocPages)
+      .groupBy(ossDocPages.projectId),
+  ]);
+  const byId = new Map(counts.map((c) => [c.projectId, Number(c.n)]));
+  return rows.map((p) => ({ ...p, pageCount: byId.get(p.id) ?? 0 }));
+});
+
+/* Administration : un projet et toutes ses pages. */
+export const getOssProjectForAdmin = cache(async (id: number) => {
+  const [project] = await db.select().from(ossProjects).where(eq(ossProjects.id, id)).limit(1);
+  if (!project) return null;
+  const pages = await db
+    .select()
+    .from(ossDocPages)
+    .where(eq(ossDocPages.projectId, id))
+    .orderBy(asc(ossDocPages.position), asc(ossDocPages.id));
+  return { ...project, pages };
+});
+
+export type OssProjectWithPages = NonNullable<Awaited<ReturnType<typeof getPublishedOssProject>>>;
+export type OssProjectListItem = Awaited<ReturnType<typeof getAllOssProjects>>[number];
